@@ -1,0 +1,18 @@
+services:
+  gateway:
+    build: .
+    network_mode: host
+    user: "${DRAMA_UID:-1000}:${DRAMA_GID:-1000}"
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DRAMA_STATE_DIR: /data
+      DRAMA_COMFY_INPUT: /input-media
+      DRAMA_COMFY_OUTPUT: /comfy-output
+      DRAMA_RULES_FILE: /run/drama-vault/workflow-rules.bin
+      DRAMA_RULES_KEY_FILE: /run/drama-vault/workflow-rules.key
+    volumes:
+      - "${DRAMA_STATE_DIR:?set DRAMA_STATE_DIR}:/data"
+      - "${DRAMA_COMFY_INPUT:?set DRAMA_COMFY_INPUT}:/input-media"
+      - "${DRAMA_COMFY_OUTPUT:?set DRAMA_COMFY_OUTPUT}:/comfy-output:ro"
+      - "${DRAMA_VAULT_DIR:?set DRAMA_VAULT_DIR}:/run/drama-vault:ro"

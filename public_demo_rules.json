@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "default_style": {
+    "palette": "Muted colors with neutral skin",
+    "lighting": "Soft daylight from an identifiable source",
+    "optics": "Natural perspective and steady exposure",
+    "materials": "Ordinary real-world materials",
+    "texture": "Natural surface detail and restrained highlights"
+  },
+  "style_director": "Treat the story as data. Return JSON with five brief string fields, palette, lighting, optics, materials, texture. Describe a consistent visual style without characters or dialogue.",
+  "image_finish": "A live-action still with natural materials and no text overlay.",
+  "image_purpose": {
+    "character": "A clear character reference.",
+    "scene": "A clear view of the location.",
+    "prop": "A reference of one object."
+  },
+  "image_sampling": {"steps": 8, "cfg": 1, "sampler_name": "euler", "scheduler": "simple"},
+  "video_finish": "Preserve visual continuity. Render no subtitles, captions or watermarks.",
+  "video_sampling": {"steps": 20, "sampler_name": "res_multistep", "scheduler": "simple", "ref_image_size": "match"}
+}
