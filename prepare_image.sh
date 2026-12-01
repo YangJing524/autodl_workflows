@@ -9,7 +9,10 @@ case "$COMFYUI_DIR:$DRAMA_API_VENV" in
 esac
 test -f "$COMFYUI_DIR/main.py" || { echo "Set COMFYUI_DIR to the installed ComfyUI directory." >&2; exit 1; }
 "$COMFYUI_PYTHON" -c 'import torch; print("PyTorch", torch.__version__)'
-command -v ffmpeg >/dev/null
+command -v ffmpeg >/dev/null || {
+    echo 'ffmpeg is missing. On Ubuntu, run: apt-get update && apt-get install -y ffmpeg' >&2
+    exit 1
+}
 python3 -m venv "$DRAMA_API_VENV"
 "$DRAMA_API_VENV/bin/python" -m pip install -r "$here/requirements.txt"
 "$DRAMA_API_VENV/bin/python" "$here/review_smoke.py"

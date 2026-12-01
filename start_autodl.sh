@@ -3,8 +3,15 @@ set -Eeuo pipefail
 umask 077
 here=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 cd "$here"
+fail() {
+    printf 'AutoDL startup: %s\n' "$*" >&2
+    exit 1
+}
+
+env_file="${DRAMA_ENV_FILE:-$here/.env}"
+[[ -r "$env_file" ]] || fail "Cannot read $env_file. Copy .env.example to .env and configure it."
 set -a
-. "${DRAMA_ENV_FILE:-$here/.env}"
+. "$env_file"
 set +a
 : "${DRAMA_API_TOKEN:?set DRAMA_API_TOKEN}"
 : "${DRAMA_STATE_DIR:?set DRAMA_STATE_DIR}"
@@ -18,7 +25,10 @@ if [[ "$mode" != native && "$mode" != docker ]]; then
     printf 'Usage: bash start_autodl.sh [native|docker]\n' >&2
     exit 2
 fi
-command -v ffmpeg >/dev/null
+command -v ffmpeg >/dev/null || fail "ffmpeg is missing. On an Ubuntu image, install it with: apt-get update && apt-get install -y ffmpeg"
+[[ -f "$COMFYUI_DIR/main.py" ]] || fail "ComfyUI main.py was not found in $COMFYUI_DIR. Set COMFYUI_DIR to the installed ComfyUI directory."
+command -v "${COMFYUI_PYTHON:-python}" >/dev/null || fail "ComfyUI Python was not found. Check COMFYUI_PYTHON."
+printf 'Preparing the API environment and public weight links...\n'
 mkdir -p "$DRAMA_STATE_DIR" "$DRAMA_COMFY_INPUT" "$DRAMA_COMFY_OUTPUT"
 if [[ -n "${DRAMA_API_VENV:-}" ]]; then
     venv="$DRAMA_API_VENV/bin"
@@ -40,6 +50,7 @@ if "$venv/python" -c 'import socket; s=socket.socket(); s.settimeout(.2); raise 
     printf 'Port 8188 is occupied. Stop the existing ComfyUI instance before starting this deployment.\n' >&2
     exit 1
 fi
+printf 'Starting ComfyUI on 127.0.0.1:8188. Log: %s/comfy.log\n' "$DRAMA_STATE_DIR"
 (
     cd "$COMFYUI_DIR"
     exec "${COMFYUI_PYTHON:-python}" main.py --listen 127.0.0.1 --port 8188 \
@@ -55,7 +66,9 @@ cleanup() {
 }
 trap cleanup EXIT
 trap 'exit 130' INT TERM
-"$venv/python" "$here/check_comfy.py" "$DRAMA_COMFY_URL"
+"$venv/python" "$here/check_comfy.py" "$DRAMA_COMFY_URL" ||
+    fail "ComfyUI readiness check failed. See $DRAMA_STATE_DIR/comfy.log."
+printf 'Starting the workflow API on port 6008...\n'
 cd "$here/.."
 if [[ "$mode" == docker ]]; then
     cd "$here"
